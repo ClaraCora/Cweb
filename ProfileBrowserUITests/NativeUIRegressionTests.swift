@@ -5,7 +5,7 @@ final class NativeUIRegressionTests: XCTestCase {
     private let groupID = "group.10000000-0000-0000-0000-000000000001"
     private let profileID = "profile.20000000-0000-0000-0000-000000000001"
 
-    private func launch(dark: Bool = false, large: Bool = false, resume: Bool = false, completed: Bool = false, appearanceOverride: Bool = true, emptyGroups: Bool = false) -> XCUIApplication {
+    private func launch(dark: Bool = false, large: Bool = false, resume: Bool = false, completed: Bool = false, appearanceOverride: Bool = true, emptyGroups: Bool = false, extraArguments: [String] = []) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         // Exercise the real app appearance preference; AppleInterfaceStyle is
@@ -16,6 +16,7 @@ final class NativeUIRegressionTests: XCTestCase {
         if resume { app.launchArguments.append("-ui-test-resume") }
         if completed { app.launchArguments.append("-ui-test-completed") }
         if emptyGroups { app.launchArguments.append("-ui-test-empty-groups") }
+        app.launchArguments += extraArguments
         app.launch()
         XCTAssertTrue(app.buttons[emptyGroups ? "groups.create" : groupID].waitForExistence(timeout: 10))
         return app
@@ -42,6 +43,42 @@ final class NativeUIRegressionTests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    func testManualNumericCaptchaKeyboardOnLoginAndCheckInDialog() {
+        let app = launch(extraArguments: ["-ui-test-captcha-keyboard"])
+        app.buttons[groupID].tap()
+        app.buttons[profileID].tap()
+        let web = app.webViews.firstMatch
+        let keyboard = app.keyboards.firstMatch
+
+        for (fieldName, snapshot) in [("登录数字验证码", "login"), ("签到数字验证码", "check-in")] {
+            if snapshot == "check-in" {
+                web.buttons["打开签到验证"].tap()
+            }
+            let field = web.textFields[fieldName]
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.tap()
+            let one = keyboard.keys["1"]
+            XCTAssertTrue(one.waitForExistence(timeout: 5), keyboard.debugDescription)
+            let four = keyboard.keys["4"]
+            // A number pad has three columns. The digit row of a normal keyboard
+            // also contains these keys, but places 1 and 4 on the same line.
+            XCTAssertGreaterThan(four.frame.midY, one.frame.maxY)
+            for digit in ["0", "1", "2", "3"] {
+                keyboard.keys[digit].tap()
+            }
+            XCTAssertEqual(field.value as? String, "0123")
+            capture("manual-captcha-number-pad-" + snapshot)
+        }
+
+        web.buttons["关闭"].tap()
+        let account = web.textFields["账号"]
+        account.tap()
+        let letter = keyboard.keys.matching(NSPredicate(format: "label ==[c] %@", "a")).firstMatch
+        XCTAssertTrue(letter.waitForExistence(timeout: 5), keyboard.debugDescription)
+        account.typeText("alice")
+        XCTAssertEqual(account.value as? String, "alice")
     }
 
     func testNativeSurfacesLightDarkAndAccessibility() {
@@ -421,7 +458,7 @@ final class NativeUIRegressionTests: XCTestCase {
     }
 
     func testTaskControlsPreserveFillAndWebSpaceAndResumeAfterRelaunch() {
-        var app = launch()
+        var app = launch(extraArguments: ["-ui-test-captcha-keyboard"])
         app.buttons[groupID].tap()
         taskButton("start", in: app).tap()
         XCTAssertTrue(app.buttons["groupCheckIn.startAvailable"].waitForExistence(timeout: 5))
@@ -430,10 +467,26 @@ final class NativeUIRegressionTests: XCTestCase {
         XCTAssertTrue(fill.waitForExistence(timeout: 10))
         let web = app.webViews.firstMatch
         XCTAssertTrue(web.waitForExistence(timeout: 10))
+        let resumeCaptcha = app.buttons["groupCheckIn.resumeCaptcha"]
+        XCTAssertTrue(resumeCaptcha.waitForExistence(timeout: 10))
+        XCTAssertTrue(resumeCaptcha.isHittable)
+        XCTAssertTrue(resumeCaptcha.isEnabled)
+        XCTAssertGreaterThanOrEqual(resumeCaptcha.frame.height.rounded(), 44)
+        let skip = app.buttons["跳过当前环境"]
+        XCTAssertFalse(skip.exists)
+        let details = app.buttons["groupCheckIn.details"]
+        details.tap()
+        XCTAssertTrue(skip.waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons.matching(identifier: "groupCheckIn.resumeCaptcha").count, 1)
+        details.tap()
+        XCTAssertFalse(skip.exists)
+        resumeCaptcha.tap()
+        XCTAssertTrue(resumeCaptcha.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(fill.frame.midX, app.frame.midX)
         XCTAssertLessThan(fill.frame.midY, app.frame.height * 0.25)
         XCTAssertGreaterThan(web.frame.height, app.frame.height * 0.55)
         taskButton("pause", in: app).tap()
+        XCTAssertFalse(resumeCaptcha.isEnabled)
         XCTAssertTrue(taskButton("start", in: app).isEnabled)
         capture("task-paused-fill-position")
         app.terminate()

@@ -267,6 +267,8 @@ final class BrowserSession {
         userContentController.removeAllUserScripts()
         userContentController.addUserScript(WKUserScript(source: BrowserDocumentScript.identity,
             injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        userContentController.addUserScript(WKUserScript(source: BrowserDocumentScript.manualCaptchaKeyboard,
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
         userContentController.addUserScript(WKUserScript(source: BrowserDocumentScript.observer(runToken: scriptRunToken, rules: baseRules),
             injectionTime: .atDocumentEnd, forMainFrameOnly: true))
     }
@@ -332,7 +334,7 @@ final class BrowserSession {
             guard !hasStarted, !isClosed else { return }
             hasStarted = true
             startNavigation { [profile] page in
-                page.load(html: "<html><head><meta name='viewport' content='width=device-width'></head><body><h1>本地测试页面</h1><p>请处理验证码后继续</p><div data-account-balance>$42.00</div><form><input autocomplete='username'><input type='password' autocomplete='current-password'></form></body></html>", baseURL: profile.homePage)
+                page.load(html: UITestWebPage.html, baseURL: profile.homePage)
             }
             return
         }

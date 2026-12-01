@@ -7,6 +7,62 @@ enum BrowserDocumentScript {
     })();
     """
 
+    // WebKit chooses its keyboard when editing begins. Capture the first tap,
+    // including taps on labels, without focusing the field or changing its value.
+    static let manualCaptchaKeyboard = #"""
+    (() => {
+        const adapted = new WeakSet();
+        const sheAPI = ['sheapi.cc', 'cf.sheapi.cc', 'www.sheapi.cc'].includes(location.hostname);
+        const digitsPattern = /^\^?(?:\\d|\[0-9\])(?:[+*]|\{\d+(?:,\d*)?\})?\$?$/;
+        const fieldText = (field, attribute) => (field.getAttribute(attribute) || '').split(/\s+/)
+            .map(id => field.getRootNode().getElementById?.(id)?.textContent || '').join(' ');
+
+        function needsNumberPad(field) {
+            if (field.type !== 'text' || field.readOnly || field.disabled) return false;
+            const purpose = field.autocomplete.toLowerCase();
+            if (purpose && !['off', 'on', 'one-time-code'].includes(purpose)) return false;
+            const hint = [field.placeholder, field.getAttribute('aria-label'), field.title,
+                ...Array.from(field.labels || [], label => label.textContent),
+                fieldText(field, 'aria-labelledby'), fieldText(field, 'aria-describedby')].join(' ');
+            if (/字母|大小写|alphabet|letters?|alphanumeric|case.sensitive/i.test(hint)) return false;
+            const identity = [hint, field.name, field.id, purpose].join(' ');
+            if (!/验证码|驗證碼|captcha|verification[\s_-]*code|one.time.code|\botp\b/i.test(identity)) return false;
+            if (field.pattern) return digitsPattern.test(field.pattern);
+            if (/数字|數字|\bdigits?\b|\bnumeric\b/i.test(hint)) return true;
+
+            // Both SheAPI forms describe the format only through the adjacent
+            // challenge image. A generic CAPTCHA elsewhere may require letters.
+            if (!sheAPI || !/验证码|驗證碼/.test(hint)) return false;
+            let container = field.parentElement;
+            for (let depth = 0; depth < 3 && container && container !== document.body; depth++) {
+                if (container.querySelector('img[alt="验证码图片"],img[alt="驗證碼圖片"]')) return true;
+                container = container.parentElement;
+            }
+            return false;
+        }
+
+        function prepare(event) {
+            const target = event.composedPath()[0];
+            const field = target instanceof HTMLInputElement ? target : target.closest?.('label')?.control;
+            if (!(field instanceof HTMLInputElement)) return;
+            const ownsHint = adapted.has(field) && field.inputMode === 'numeric';
+            if (!ownsHint && field.hasAttribute('inputmode')) {
+                adapted.delete(field);
+                return;
+            }
+            if (needsNumberPad(field)) {
+                if (!ownsHint) field.inputMode = 'numeric';
+                adapted.add(field);
+            } else if (ownsHint) {
+                field.removeAttribute('inputmode');
+                adapted.delete(field);
+            }
+        }
+        document.addEventListener('pointerdown', prepare, true);
+        document.addEventListener('focus', prepare, true);
+    })();
+    """#
+
     static func observer(runToken: String, rules: [WebsiteRule]) -> String {
         let token = String(data: try! JSONEncoder().encode(runToken), encoding: .utf8)!
         let rulesJSON = String(data: (try? JSONEncoder().encode(rules)) ?? Data("[]".utf8), encoding: .utf8)!

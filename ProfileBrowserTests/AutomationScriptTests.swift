@@ -67,6 +67,53 @@ struct AutomationScriptTests {
         #expect(!rule.matches(host: "example.cc"))
     }
 
+    @Test(arguments: ["https://cf.sheapi.cc/sign-in", "https://www.sheapi.cc/profile", "https://example.invalid/sign-in"])
+    @MainActor
+    func manualCaptchaKeyboardUsesFieldAndSiteHintsWhenAutomationIsOff(address: String) async throws {
+        let url = try #require(URL(string: address))
+        let session = BrowserSession(profile: BrowserProfile(name: "验证码键盘", homePage: url))
+        defer { session.close() }
+        session.configureAutomation(settings: .default, shouldRunToday: true, completionKey: UUID().uuidString)
+        #expect(session.automationState == .inactive)
+
+        let html = """
+        <html><body>
+        <div><img alt="验证码图片"><input id="challenge" placeholder="请输入验证码" autocomplete="off"></div>
+        <div><input id="account" placeholder="账号"></div>
+        <div><img alt="验证码图片"><input id="mixed" placeholder="请输入字母和数字验证码"></div>
+        <div><label for="ticket"><span>请输入4位数字验证码</span></label><input id="ticket"></div>
+        <div><input id="digits" placeholder="请输入验证码" pattern="[0-9]{4}"></div>
+        <div><img alt="验证码图片"><input id="pattern" placeholder="请输入验证码" pattern="[A-Z0-9]{4}"></div>
+        <div><input id="password" type="password" placeholder="请输入数字验证码"></div>
+        <div><input id="email" placeholder="请输入数字验证码" inputmode="email"></div>
+        <div><input id="text" placeholder="请输入数字验证码" inputmode="text"></div>
+        </body></html>
+        """
+        for try await _ in session.page.load(html: html, baseURL: url) { }
+        let modes = try #require(try await session.page.callJavaScript("""
+        const press = (element) => element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        const modes = {};
+        const ticket = document.getElementById('ticket');
+        const label = ticket.labels[0];
+        press(label.querySelector('span'));
+        modes.labelFirstPress = ticket.inputMode;
+        label.textContent = '账号';
+        press(ticket);
+        modes.reusedForAccount = ticket.inputMode;
+        for (const field of document.querySelectorAll('input:not(#ticket)')) {
+            press(field);
+            field.focus();
+            modes[field.id] = field.inputMode;
+        }
+        return modes;
+        """) as? [String: String])
+        #expect(modes == [
+            "challenge": url.host() == "example.invalid" ? "" : "numeric",
+            "labelFirstPress": "numeric", "reusedForAccount": "", "digits": "numeric",
+            "account": "", "mixed": "", "pattern": "", "password": "", "email": "email", "text": "text"
+        ])
+    }
+
     @Test(arguments: ["cf.example.invalid", "www.example.invalid"])
     @MainActor
     func captchaWaitsForManualInputWithoutFillingOrSubmitting(host: String) async throws {

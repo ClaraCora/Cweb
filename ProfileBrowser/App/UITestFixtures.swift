@@ -1,5 +1,34 @@
 import Foundation
 
+#if DEBUG
+enum UITestWebPage {
+    static var html: String {
+        if ProcessInfo.processInfo.arguments.contains("-ui-test-captcha-keyboard") {
+            return """
+            <!doctype html><html lang="zh-CN"><head>
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>body, input, button { font: 18px system-ui } label { display: block; margin: 12px 0 }</style>
+            </head><body>
+            <label>账号<input id="account" autocapitalize="none" autocorrect="off"></label>
+            <label>登录数字验证码<input id="login-captcha" name="captcha" maxlength="4"></label>
+            <button type="button" id="open">打开签到验证</button>
+            <dialog id="checkin"><button type="button" autofocus onclick="this.parentElement.close()">关闭</button></dialog>
+            <script>
+            document.querySelector('#open').onclick = () => {
+                const dialog = document.querySelector('#checkin');
+                if (!dialog.querySelector('input')) {
+                    dialog.insertAdjacentHTML('beforeend', '<label>签到数字验证码<input name="captcha" maxlength="4"></label>');
+                }
+                dialog.showModal();
+            };
+            </script></body></html>
+            """
+        }
+        return "<html><head><meta name='viewport' content='width=device-width'></head><body><h1>本地测试页面</h1><p>请处理验证码后继续</p><div data-account-balance>$42.00</div><form><input autocomplete='username'><input type='password' autocomplete='current-password'></form></body></html>"
+    }
+}
+#endif
+
 extension AppModel {
     static func launchModel() -> AppModel {
 #if DEBUG

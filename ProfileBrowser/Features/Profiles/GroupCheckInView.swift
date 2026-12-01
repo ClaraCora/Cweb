@@ -64,7 +64,11 @@ struct GroupCheckInView: View {
         }
         .sheet(item: $retryController) { GroupCheckInView(controller: $0) }
         .onChange(of: controller.session?.automationState) { _, state in
-            if state == .error || state == .noButton || state == .captcha { showsTaskDetails = true }
+            switch state {
+            case .captcha: showsTaskDetails = false
+            case .error, .noButton: showsTaskDetails = true
+            default: break
+            }
         }
         .onChange(of: controller.session?.profile.id) { _, _ in
             showsBrowserChrome = false
@@ -123,6 +127,10 @@ struct GroupCheckInView: View {
                     taskControls
                 }
             }
+            if let session = controller.session, session.automationState == .captcha {
+                Divider()
+                captchaPrompt(for: session)
+            }
             if showsTaskDetails {
                 Divider()
                 taskDetails
@@ -144,6 +152,33 @@ struct GroupCheckInView: View {
             start: controller.start, pause: controller.pause, stop: controller.stop
         )
         .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
+    }
+
+    private func captchaPrompt(for session: BrowserSession) -> some View {
+        HStack(spacing: AppUI.Spacing.related) {
+            Text(controller.isPaused ? "点击“开始”恢复任务" : "请先在网页中完成验证")
+                .font(.footnote)
+                .foregroundStyle(AppUI.secondaryText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button {
+                Task {
+                    guard controller.session === session, !controller.isPaused,
+                          session.automationState == .captcha else { return }
+                    await session.resumeAutomation()
+                }
+            } label: {
+                Text("继续检测")
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(minWidth: AppUI.minimumTarget, minHeight: AppUI.minimumTarget)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .disabled(controller.isPaused)
+            .accessibilityHint("在网页上手动完成验证后，继续当前环境")
+            .accessibilityIdentifier("groupCheckIn.resumeCaptcha")
+        }
     }
 
     private func taskSummary(_ status: GroupTaskStatus) -> some View {
@@ -193,19 +228,10 @@ struct GroupCheckInView: View {
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if controller.isPaused {
+            if controller.isPaused && controller.session?.automationState != .captcha {
                 Text("点击“开始”继续当前任务。")
                     .font(.caption)
                     .foregroundStyle(AppUI.secondaryText)
-            }
-            if let session = controller.session, session.automationState == .captcha {
-                Button { Task { await session.resumeAutomation() } } label: {
-                    Label("继续检测", systemImage: "arrow.clockwise")
-                }
-                .buttonStyle(WorkspaceActionStyle(prominent: true))
-                .disabled(controller.isPaused)
-                .accessibilityHint("在网页上手动完成验证后，继续当前环境")
-                .accessibilityIdentifier("groupCheckIn.resumeCaptcha")
             }
             if controller.session?.automationState == .error {
                 Button {
