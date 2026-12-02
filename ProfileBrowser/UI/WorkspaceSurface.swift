@@ -39,12 +39,43 @@ struct WorkspaceBackdrop: View {
 }
 
 extension View {
-    func workspacePanel(cornerRadius: CGFloat = AppUI.panelRadius) -> some View {
+    func workspacePanel(cornerRadius: CGFloat = AppUI.panelRadius, flowingBorder: Bool = false) -> some View {
         background {
-            ControlGlass(cornerRadius: cornerRadius)
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .fill(WorkspaceMaterial())
+                .overlay { WorkspacePanelOutline(cornerRadius: cornerRadius) }
+                .overlay {
+                    if flowingBorder {
+                        VisiblePanelBeam(cornerRadius: cornerRadius, intensity: 0.62)
+                    }
+                }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
+    }
+}
+
+private struct WorkspaceMaterial: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> some ShapeStyle {
+        if environment.accessibilityReduceTransparency || environment.colorSchemeContrast == .increased {
+            AnyShapeStyle(Color(uiColor: .secondarySystemGroupedBackground))
+        } else {
+            AnyShapeStyle(.regularMaterial)
+        }
+    }
+}
+
+private struct WorkspacePanelOutline: View {
+    let cornerRadius: CGFloat
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: cornerRadius)
+            .strokeBorder(
+                Color(uiColor: .separator).opacity(contrast == .increased || reduceTransparency ? 1 : 0.5),
+                lineWidth: 1
+            )
     }
 }
 

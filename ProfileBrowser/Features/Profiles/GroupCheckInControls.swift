@@ -52,7 +52,16 @@ struct GroupCheckInControls: View {
 
     @ViewBuilder
     private var buttons: some View {
-        Button(action: start) { controlLabel("开始") }
+        Button(action: start) {
+            controlLabel("开始")
+                .foregroundStyle(canStart ? Color(uiColor: .systemBackground) : AppUI.secondaryText)
+                .background {
+                    Capsule()
+                        .fill(canStart ? Color.accentColor : Color(uiColor: .quaternarySystemFill))
+                        .padding(.vertical, 6)
+                }
+        }
+            .buttonStyle(WorkspaceRowButtonStyle())
             .disabled(!canStart)
             .accessibilityHint("开始或继续本组任务")
             .accessibilityIdentifier("groupCheckIn.start")

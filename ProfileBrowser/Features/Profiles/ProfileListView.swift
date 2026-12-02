@@ -396,7 +396,7 @@ struct ProfileListView: View {
         }
         .frame(maxHeight: profileRowsHeight)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .circular))
-        .beamPanel(cornerRadius: cornerRadius, active: editMode != .active && !showsGroupCheckIn)
+        .workspacePanel(cornerRadius: cornerRadius, flowingBorder: editMode != .active && !showsGroupCheckIn)
     }
 
     private func groupProxyHeader(for profiles: [BrowserProfile]) -> some View {
@@ -426,13 +426,20 @@ struct ProfileListView: View {
         Button {
             isTestingProxies = true
         } label: {
-            HStack(spacing: AppUI.Spacing.tight) {
-                if isTestingProxies { ProgressView().controlSize(.small) }
-                Text(isTestingProxies ? "测速 \(proxyTestCompleted)/\(proxyTestTotal)" : "批量测速")
-                    .font(.footnote)
-                    .monospacedDigit()
+            Group {
+                if isTestingProxies {
+                    HStack(spacing: AppUI.Spacing.tight) {
+                        ProgressView().controlSize(.small)
+                        Text("测速 \(proxyTestCompleted)/\(proxyTestTotal)")
+                            .monospacedDigit()
+                    }
+                } else {
+                    Label("批量测速", systemImage: "bolt.horizontal")
+                }
             }
-            .frame(minHeight: AppUI.minimumTarget)
+            .font(.footnote.weight(.medium))
+            .frame(minWidth: AppUI.minimumTarget, minHeight: AppUI.minimumTarget)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
         .disabled(isTestingProxies || editMode == .active || checkInController?.canStop == true

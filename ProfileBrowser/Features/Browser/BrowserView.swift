@@ -251,14 +251,21 @@ private struct AutomationStatusBanner: View {
     let resume: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppUI.Spacing.related) {
-            AppStatusMessage(message: message, tone: tone, symbol: iconName)
+        Group {
             if state == .captcha {
-                Button(action: resume) {
-                    Label("继续检测", systemImage: "arrow.clockwise")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppUI.Spacing.row) {
+                        statusMessage.fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 0)
+                        resumeButton
+                    }
+                    VStack(alignment: .leading, spacing: AppUI.Spacing.tight) {
+                        statusMessage
+                        resumeButton.frame(maxWidth: .infinity, alignment: .trailing)
+                    }
                 }
-                .buttonStyle(WorkspaceActionStyle(prominent: true))
-                .accessibilityHint("在网页上手动完成验证后继续检测")
+            } else {
+                statusMessage
             }
         }
         .padding(.horizontal, AppUI.Spacing.page)
@@ -269,6 +276,22 @@ private struct AutomationStatusBanner: View {
             Divider()
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private var statusMessage: some View {
+        AppStatusMessage(message: message, tone: tone, symbol: iconName)
+    }
+
+    private var resumeButton: some View {
+        Button(action: resume) {
+            Text("继续检测")
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(minWidth: AppUI.minimumTarget, minHeight: AppUI.minimumTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityHint("在网页上手动完成验证后继续检测")
     }
 
     private var iconName: String {

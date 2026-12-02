@@ -9,16 +9,21 @@ extension EnvironmentValues {
 extension View {
     func beamPanel(cornerRadius: CGFloat, active: Bool) -> some View {
         background {
-            BeamPanelBackground(cornerRadius: cornerRadius, active: active)
+            ControlGlass(cornerRadius: cornerRadius)
+                .overlay {
+                    if active {
+                        VisiblePanelBeam(cornerRadius: cornerRadius, intensity: 0.82)
+                    }
+                }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
     }
 }
 
-private struct BeamPanelBackground: View {
+struct VisiblePanelBeam: View {
     let cornerRadius: CGFloat
-    let active: Bool
+    let intensity: Double
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
@@ -30,11 +35,11 @@ private struct BeamPanelBackground: View {
     @State private var inScrollViewport = true
 
     var body: some View {
-        ControlGlass(cornerRadius: cornerRadius)
+        Color.clear
             .overlay {
-                if borderBeamEnabled && active && isVisible && inScrollViewport && scenePhase == .active
+                if borderBeamEnabled && isVisible && inScrollViewport && scenePhase == .active
                     && !lowPowerMode && !reduceTransparency && contrast != .increased {
-                    PanelBeam(cornerRadius: cornerRadius, intensity: colorScheme == .dark ? 0.74 : 0.82)
+                    PanelBeam(cornerRadius: cornerRadius, intensity: colorScheme == .dark ? intensity * 0.9 : intensity)
                 }
             }
             .onAppear { isVisible = true }

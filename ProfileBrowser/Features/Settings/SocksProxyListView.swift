@@ -224,39 +224,22 @@ struct SocksProxyListView: View {
     }
 
     private func proxySummary(availableCount: Int, visibleCount: Int) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 8) {
-                Image(systemName: "network")
-                    .font(.title2.weight(.medium))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 48, height: 48)
-                    .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("代理管理")
-                        .font(.title2.weight(.semibold))
-                        .accessibilityAddTraits(.isHeader)
-                    Text(searchText.isEmpty
-                         ? "共 \(model.socksProxies.count) 条 · \(availableCount) 条可用"
-                         : "匹配 \(visibleCount) / \(model.socksProxies.count) 条")
-                        .font(.footnote)
-                        .monospacedDigit()
-                        .foregroundStyle(AppUI.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: AppUI.Spacing.related) {
+            HStack(spacing: AppUI.Spacing.row) {
+                Text(searchText.isEmpty
+                     ? "\(model.socksProxies.count) 条代理 · \(availableCount) 条可用"
+                     : "匹配 \(visibleCount) / \(model.socksProxies.count) 条")
+                    .font(.subheadline.weight(.medium))
+                    .monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Button {
                     showsRules = true
                 } label: {
-                    VStack(alignment: .trailing, spacing: 4) {
-                        Label("测速规则", systemImage: "slider.horizontal.3")
-                            .font(.subheadline.weight(.medium))
-                        Text(model.socksProxyValidationSettings.verifiesTLS ? "TLS 握手" : "SOCKS 连接")
-                            .font(.caption)
-                            .foregroundStyle(AppUI.secondaryText)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                    Label("测速规则", systemImage: "slider.horizontal.3")
+                        .font(.subheadline.weight(.medium))
+                        .frame(minWidth: AppUI.minimumTarget, minHeight: AppUI.minimumTarget)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .layoutPriority(1)
@@ -286,7 +269,7 @@ struct SocksProxyListView: View {
             }
         }
         .padding(AppUI.Spacing.page)
-        .beamPanel(cornerRadius: AppUI.overviewRadius, active: true)
+        .workspacePanel(cornerRadius: AppUI.overviewRadius, flowingBorder: isValidating)
     }
 
     private func proxyFilters(counts: [SocksProxyStatus: Int]) -> some View {
@@ -300,8 +283,14 @@ struct SocksProxyListView: View {
                     VStack(spacing: 2) {
                         Text(count, format: .number)
                             .font(.headline.monospacedDigit())
-                        Text(filter.title)
-                            .font(.caption.weight(isSelected ? .semibold : .regular))
+                        HStack(spacing: AppUI.Spacing.tight) {
+                            if isSelected {
+                                Image(systemName: "checkmark")
+                                    .accessibilityHidden(true)
+                            }
+                            Text(filter.title)
+                        }
+                        .font(.caption.weight(isSelected ? .semibold : .regular))
                     }
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .foregroundStyle(isSelected ? Color.accentColor : AppUI.secondaryText)

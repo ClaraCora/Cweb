@@ -112,7 +112,7 @@ struct ProfileGroupGridView: View {
 
     private var groupList: some View {
         let groups = model.profileGroups
-        // Bound each live glass surface when the user has many groups.
+        // Keep each panel small so long group lists stay recyclable.
         let rowsPerPanel = 8
         let panelStarts = Array(stride(from: 0, to: groups.count, by: rowsPerPanel))
 
@@ -148,7 +148,7 @@ struct ProfileGroupGridView: View {
                             }
                         }
                     }
-                    .beamPanel(cornerRadius: AppUI.panelRadius, active: true)
+                    .workspacePanel(flowingBorder: start == 0)
                     .listRowInsets(EdgeInsets(top: 0, leading: AppUI.workspaceInset, bottom: 12, trailing: AppUI.workspaceInset))
                 }
             }
@@ -186,25 +186,11 @@ struct ProfileGroupGridView: View {
     }
 
     private var groupOverview: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 12) {
-                Image(systemName: "square.grid.2x2.fill")
-                    .font(.title2.weight(.medium))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 48, height: 48)
-                    .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("环境分组")
-                        .font(.title2.weight(.semibold))
-                        .accessibilityAddTraits(.isHeader)
-                    Text("\(model.profileGroups.count) 个分组 · \(model.profiles.count) 个环境")
-                        .font(.footnote)
-                        .foregroundStyle(AppUI.secondaryText)
-                        .monospacedDigit()
-                        .accessibilityIdentifier("groups.summary")
-                }
-            }
+        VStack(alignment: .leading, spacing: AppUI.Spacing.row) {
+            Text("\(model.profileGroups.count) 个分组 · \(model.profiles.count) 个环境")
+                .font(.subheadline.weight(.medium))
+                .monospacedDigit()
+                .accessibilityIdentifier("groups.summary")
 
             HStack(spacing: 8) {
                 Button {
@@ -227,7 +213,7 @@ struct ProfileGroupGridView: View {
             }
         }
         .padding(AppUI.Spacing.page)
-        .beamPanel(cornerRadius: AppUI.overviewRadius, active: true)
+        .workspacePanel(cornerRadius: AppUI.overviewRadius)
     }
 
     private var groupDeletionAlertBinding: Binding<Bool> {
@@ -279,10 +265,6 @@ private struct ProfileGroupRow: View {
                         .font(.footnote.monospaced())
                         .foregroundStyle(AppUI.secondaryText)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                } else {
-                    Text(codePlaceholder)
-                        .font(.footnote)
-                        .foregroundStyle(AppUI.secondaryText)
                 }
 
                 if dynamicTypeSize.isAccessibilitySize { environmentCount }
@@ -302,16 +284,13 @@ private struct ProfileGroupRow: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(16)
-        .frame(minHeight: 84)
+        .padding(.horizontal, AppUI.Spacing.page)
+        .padding(.vertical, AppUI.Spacing.row)
+        .frame(minHeight: 64)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(group.name)\(group.displayCode.map { "，代号 \($0)" } ?? "，\(codePlaceholder)")，\(group.profiles.count) 个环境\(isBusy ? "，正在删除分组" : "")")
+        .accessibilityLabel("\(group.name)\(group.displayCode.map { "，代号 \($0)" } ?? "")，\(group.profiles.count) 个环境\(isBusy ? "，正在删除分组" : "")")
         .accessibilityHint("进入分组")
-    }
-
-    private var codePlaceholder: String {
-        group.name == "未分组" ? "默认分组" : "未设置代号"
     }
 
     private var environmentCount: some View {

@@ -22,7 +22,7 @@ struct SettingsView: View {
                 appIdentity
 
                 VStack(alignment: .leading, spacing: 10) {
-                    sectionHeading("外观", detail: "配色模式")
+                    sectionHeading("外观")
                     HStack(spacing: 10) {
                         ForEach(AppAppearanceMode.allCases) { mode in
                             SettingsAppearanceOption(mode: mode, isSelected: appearanceMode.wrappedValue == mode) {
@@ -35,7 +35,7 @@ struct SettingsView: View {
                             .font(.subheadline.weight(.medium))
                     }
                     .frame(minHeight: AppUI.minimumTarget)
-                    .padding(.horizontal, AppUI.Spacing.row)
+                    .padding(.horizontal, AppUI.Spacing.page)
                     .workspacePanel()
                     .accessibilityHint("控制页面外框的循环光效")
                     .accessibilityIdentifier("settings.borderBeam")
@@ -81,41 +81,19 @@ struct SettingsView: View {
                 Button {
                     showsBackup = true
                 } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "lock.shield.fill")
-                            .font(.title3.weight(.medium))
-                            .foregroundStyle(Color.accentColor)
-                            .frame(width: 36, height: 36)
-                            .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("加密备份")
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(.primary)
-                            Text("导出或恢复加密备份")
-                                .font(.footnote)
-                                .foregroundStyle(AppUI.secondaryText)
-                        }
-                        Spacer(minLength: 8)
-                        Image(systemName: "arrow.up.arrow.down")
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(Color.accentColor)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .workspacePanel()
-                    .contentShape(Rectangle())
+                    AppSettingsRow("加密备份", detail: "导出或恢复加密备份", icon: "lock.shield.fill")
+                        .workspacePanel()
                 }
                 .accessibilityLabel("加密备份")
                 .accessibilityHint("导出加密备份或导入已有备份")
                 .accessibilityIdentifier("settings.backup")
             }
             .buttonStyle(WorkspaceRowButtonStyle())
+            .frame(maxWidth: AppUI.readableWidth)
             .padding(.horizontal, AppUI.workspaceInset)
             .padding(.top, 8)
             .padding(.bottom, 24)
+            .frame(maxWidth: .infinity)
         }
         .background { WorkspaceBackdrop() }
         .accessibilityIdentifier("settings.scroll")
@@ -157,27 +135,18 @@ struct SettingsView: View {
                 .accessibilityHidden(true)
             }
             .padding(16)
-            .beamPanel(cornerRadius: AppUI.overviewRadius, active: true)
+            .workspacePanel(cornerRadius: AppUI.overviewRadius)
             .contentShape(Rectangle())
         }
         .accessibilityLabel("关于环境浏览器，版本 \(identity.version)")
         .accessibilityIdentifier("settings.about")
     }
 
-    private func sectionHeading(_ title: String, detail: String? = nil) -> some View {
-        HStack {
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(.primary)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            if let detail {
-                Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(AppUI.secondaryText)
-            }
-        }
-        .padding(.horizontal, 2)
+    private func sectionHeading(_ title: String) -> some View {
+        Text(title)
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.horizontal, 2)
     }
 
     private var rowDivider: some View {
