@@ -56,7 +56,7 @@ final class NativeUIRegressionTests: XCTestCase {
             if checkIn {
                 web.buttons["打开签到验证"].tap()
             }
-            let field = web.textFields["验证码"]
+            let field = web.textFields["图形验证码"]
             XCTAssertTrue(field.waitForExistence(timeout: 5))
             field.tap()
             let one = keyboard.keys["1"]

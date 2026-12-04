@@ -11,7 +11,7 @@ enum UITestWebPage {
             </head><body>
             <label>账号<input id="account" autocapitalize="none" autocorrect="off"></label>
             <template id="challenge">
-                <label for="challenge-input">验证码</label>
+                <label for="challenge-input">图形验证码</label>
                 <div><div><img alt="验证码图片"></div><div>
                     <input id="challenge-input" placeholder="请输入验证码" autocomplete="off" inputmode="text">
                     <button type="button" aria-label="刷新验证码">↻</button>
@@ -59,7 +59,7 @@ extension AppModel {
         let groupID = UUID(uuidString: "10000000-0000-0000-0000-000000000001")!
         let keyboardFixture = ProcessInfo.processInfo.arguments.contains("-ui-test-captcha-keyboard")
         let fixtureURL = ProcessInfo.processInfo.arguments.contains("-ui-test-check-in-dialog")
-            ? "https://www.sheapi.cc/profile" : "https://cf.sheapi.cc/sign-in"
+            ? "https://www.sheapi.cc/profile" : "https://www.sheapi.top/sign-in?redirect=%2Fprofile"
         let profiles = [
             BrowserProfile(id: UUID(uuidString: "20000000-0000-0000-0000-000000000001")!, name: "主账号", groupName: "示例分组", groupID: groupID,
                 homePage: URL(string: keyboardFixture ? fixtureURL : "https://example.test")!, cachedBalance: "$12.50", socksProxyNumber: 1),

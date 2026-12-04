@@ -67,9 +67,15 @@ struct AutomationScriptTests {
         #expect(!rule.matches(host: "example.cc"))
     }
 
-    @Test(arguments: ["https://cf.sheapi.cc/sign-in", "https://www.sheapi.cc/profile", "https://example.invalid/sign-in"])
+    @Test(arguments: [
+        ("https://cf.sheapi.cc/sign-in", true),
+        ("https://www.sheapi.cc/profile", true),
+        ("https://www.sheapi.top/sign-in?redirect=%2Fprofile", true),
+        ("https://www.sheapi.top.example.invalid/sign-in", false),
+        ("https://example.invalid/sign-in", false)
+    ])
     @MainActor
-    func manualCaptchaKeyboardUsesFieldAndSiteHintsWhenAutomationIsOff(address: String) async throws {
+    func manualCaptchaKeyboardUsesFieldAndSiteHintsWhenAutomationIsOff(address: String, isSheAPI: Bool) async throws {
         let url = try #require(URL(string: address))
         let session = BrowserSession(profile: BrowserProfile(name: "验证码键盘", homePage: url))
         defer { session.close() }
@@ -109,8 +115,8 @@ struct AutomationScriptTests {
         return modes;
         """) as? [String: String])
         #expect(modes == [
-            "challenge": url.host() == "example.invalid" ? "" : "numeric",
-            "translated": url.host() == "example.invalid" ? "text" : "numeric",
+            "challenge": isSheAPI ? "numeric" : "",
+            "translated": isSheAPI ? "numeric" : "text",
             "labelFirstPress": "numeric", "reusedForAccount": "text", "digits": "numeric",
             "account": "", "mixed": "", "pattern": "", "password": "", "email": "email", "text": "numeric"
         ])

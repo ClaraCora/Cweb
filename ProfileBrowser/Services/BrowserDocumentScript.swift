@@ -12,7 +12,7 @@ enum BrowserDocumentScript {
     static let manualCaptchaKeyboard = #"""
     (() => {
         const originalModes = new WeakMap();
-        const sheAPI = ['sheapi.cc', 'cf.sheapi.cc', 'www.sheapi.cc'].includes(location.hostname);
+        const sheAPI = /^(?:(?:cf|www)\.)?sheapi\.(?:cc|top)$/i.test(location.hostname);
         const digitsPattern = /^\^?(?:\\d|\[0-9\])(?:[+*]|\{\d+(?:,\d*)?\})?\$?$/;
         const fieldText = (field, attribute) => (field.getAttribute(attribute) || '').split(/\s+/)
             .map(id => field.getRootNode().getElementById?.(id)?.textContent || '').join(' ');
