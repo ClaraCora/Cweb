@@ -46,17 +46,17 @@ final class NativeUIRegressionTests: XCTestCase {
     }
 
     func testManualNumericCaptchaKeyboardOnLoginAndCheckInDialog() {
-        let app = launch(extraArguments: ["-ui-test-captcha-keyboard"])
-        app.buttons[groupID].tap()
-        app.buttons[profileID].tap()
-        let web = app.webViews.firstMatch
-        let keyboard = app.keyboards.firstMatch
-
-        for (fieldName, snapshot) in [("登录数字验证码", "login"), ("签到数字验证码", "check-in")] {
-            if snapshot == "check-in" {
+        for checkIn in [false, true] {
+            let arguments = ["-ui-test-captcha-keyboard"] + (checkIn ? ["-ui-test-check-in-dialog"] : [])
+            let app = launch(extraArguments: arguments)
+            app.buttons[groupID].tap()
+            app.buttons[profileID].tap()
+            let web = app.webViews.firstMatch
+            let keyboard = app.keyboards.firstMatch
+            if checkIn {
                 web.buttons["打开签到验证"].tap()
             }
-            let field = web.textFields[fieldName]
+            let field = web.textFields["验证码"]
             XCTAssertTrue(field.waitForExistence(timeout: 5))
             field.tap()
             let one = keyboard.keys["1"]
@@ -69,16 +69,17 @@ final class NativeUIRegressionTests: XCTestCase {
                 keyboard.keys[digit].tap()
             }
             XCTAssertEqual(field.value as? String, "0123")
-            capture("manual-captcha-number-pad-" + snapshot)
-        }
+            capture("manual-captcha-number-pad-" + (checkIn ? "check-in" : "login"))
 
-        web.buttons["关闭"].tap()
-        let account = web.textFields["账号"]
-        account.tap()
-        let letter = keyboard.keys.matching(NSPredicate(format: "label ==[c] %@", "a")).firstMatch
-        XCTAssertTrue(letter.waitForExistence(timeout: 5), keyboard.debugDescription)
-        account.typeText("alice")
-        XCTAssertEqual(account.value as? String, "alice")
+            if checkIn { web.buttons["关闭"].tap() }
+            let account = web.textFields["账号"]
+            account.tap()
+            let letter = keyboard.keys.matching(NSPredicate(format: "label ==[c] %@", "a")).firstMatch
+            XCTAssertTrue(letter.waitForExistence(timeout: 5), keyboard.debugDescription)
+            account.typeText("alice")
+            XCTAssertEqual(account.value as? String, "alice")
+            app.terminate()
+        }
     }
 
     func testNativeSurfacesLightDarkAndAccessibility() {

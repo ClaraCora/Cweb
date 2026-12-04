@@ -10,14 +10,25 @@ enum UITestWebPage {
             <style>body, input, button { font: 18px system-ui } label { display: block; margin: 12px 0 }</style>
             </head><body>
             <label>账号<input id="account" autocapitalize="none" autocorrect="off"></label>
-            <label>登录数字验证码<input id="login-captcha" name="captcha" maxlength="4"></label>
+            <template id="challenge">
+                <label for="challenge-input">验证码</label>
+                <div><div><img alt="验证码图片"></div><div>
+                    <input id="challenge-input" placeholder="请输入验证码" autocomplete="off" inputmode="text">
+                    <button type="button" aria-label="刷新验证码">↻</button>
+                </div></div>
+            </template>
+            <div id="login"></div>
             <button type="button" id="open">打开签到验证</button>
             <dialog id="checkin"><button type="button" autofocus onclick="this.parentElement.close()">关闭</button></dialog>
             <script>
+            const challenge = document.querySelector('#challenge');
+            if (location.pathname === '/sign-in') {
+                document.querySelector('#login').append(challenge.content.cloneNode(true));
+            }
             document.querySelector('#open').onclick = () => {
                 const dialog = document.querySelector('#checkin');
                 if (!dialog.querySelector('input')) {
-                    dialog.insertAdjacentHTML('beforeend', '<label>签到数字验证码<input name="captcha" maxlength="4"></label>');
+                    dialog.append(challenge.content.cloneNode(true));
                 }
                 dialog.showModal();
             };
@@ -46,9 +57,12 @@ extension AppModel {
         let repository = ProfileRepository(fileURL: directory.appending(path: "profiles.json"))
         let proxyRepository = SocksProxyRepository(fileURL: directory.appending(path: "proxies.json"), credentialStore: SocksProxyCredentialStore(inMemory: true))
         let groupID = UUID(uuidString: "10000000-0000-0000-0000-000000000001")!
+        let keyboardFixture = ProcessInfo.processInfo.arguments.contains("-ui-test-captcha-keyboard")
+        let fixtureURL = ProcessInfo.processInfo.arguments.contains("-ui-test-check-in-dialog")
+            ? "https://www.sheapi.cc/profile" : "https://cf.sheapi.cc/sign-in"
         let profiles = [
             BrowserProfile(id: UUID(uuidString: "20000000-0000-0000-0000-000000000001")!, name: "主账号", groupName: "示例分组", groupID: groupID,
-                homePage: URL(string: "https://example.test")!, cachedBalance: "$12.50", socksProxyNumber: 1),
+                homePage: URL(string: keyboardFixture ? fixtureURL : "https://example.test")!, cachedBalance: "$12.50", socksProxyNumber: 1),
             BrowserProfile(id: UUID(uuidString: "20000000-0000-0000-0000-000000000002")!, name: "用于验证长名称与无障碍字号的环境", groupName: "示例分组", groupID: groupID,
                 homePage: URL(string: "https://example.test")!, cachedBalance: "$1,234.56"),
             BrowserProfile(id: UUID(uuidString: "20000000-0000-0000-0000-000000000003")!, name: "备用账号", groupName: "示例分组", groupID: groupID,

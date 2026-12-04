@@ -11,7 +11,7 @@ enum BrowserDocumentScript {
     // including taps on labels, without focusing the field or changing its value.
     static let manualCaptchaKeyboard = #"""
     (() => {
-        const adapted = new WeakSet();
+        const originalModes = new WeakMap();
         const sheAPI = ['sheapi.cc', 'cf.sheapi.cc', 'www.sheapi.cc'].includes(location.hostname);
         const digitsPattern = /^\^?(?:\\d|\[0-9\])(?:[+*]|\{\d+(?:,\d*)?\})?\$?$/;
         const fieldText = (field, attribute) => (field.getAttribute(attribute) || '').split(/\s+/)
@@ -30,12 +30,14 @@ enum BrowserDocumentScript {
             if (field.pattern) return digitsPattern.test(field.pattern);
             if (/数字|數字|\bdigits?\b|\bnumeric\b/i.test(hint)) return true;
 
-            // Both SheAPI forms describe the format only through the adjacent
-            // challenge image. A generic CAPTCHA elsewhere may require letters.
-            if (!sheAPI || !/验证码|驗證碼/.test(hint)) return false;
+            // SheAPI's shared image challenge uses translated labels and defaults
+            // to inputmode="text", even when it expects digits.
+            if (!sheAPI || !/验证码|驗證碼|captcha/i.test(hint)) return false;
+            const challengeControl = 'img[alt="验证码图片"],img[alt="驗證碼圖片"],img[alt="Captcha image" i],'
+                + 'button[aria-label="刷新验证码"],button[aria-label="刷新驗證碼"],button[aria-label="Refresh captcha" i]';
             let container = field.parentElement;
             for (let depth = 0; depth < 3 && container && container !== document.body; depth++) {
-                if (container.querySelector('img[alt="验证码图片"],img[alt="驗證碼圖片"]')) return true;
+                if (container.querySelector(challengeControl)) return true;
                 container = container.parentElement;
             }
             return false;
@@ -45,17 +47,19 @@ enum BrowserDocumentScript {
             const target = event.composedPath()[0];
             const field = target instanceof HTMLInputElement ? target : target.closest?.('label')?.control;
             if (!(field instanceof HTMLInputElement)) return;
-            const ownsHint = adapted.has(field) && field.inputMode === 'numeric';
-            if (!ownsHint && field.hasAttribute('inputmode')) {
-                adapted.delete(field);
-                return;
-            }
+            const ownsHint = originalModes.has(field) && field.inputMode === 'numeric';
+            if (!ownsHint) originalModes.delete(field);
+            if (!ownsHint && field.inputMode && field.inputMode !== 'text') return;
             if (needsNumberPad(field)) {
-                if (!ownsHint) field.inputMode = 'numeric';
-                adapted.add(field);
+                if (!ownsHint) {
+                    originalModes.set(field, field.getAttribute('inputmode'));
+                    field.inputMode = 'numeric';
+                }
             } else if (ownsHint) {
-                field.removeAttribute('inputmode');
-                adapted.delete(field);
+                const original = originalModes.get(field);
+                if (original === null) field.removeAttribute('inputmode');
+                else field.setAttribute('inputmode', original);
+                originalModes.delete(field);
             }
         }
         document.addEventListener('pointerdown', prepare, true);

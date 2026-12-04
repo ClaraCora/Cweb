@@ -79,9 +79,10 @@ struct AutomationScriptTests {
         let html = """
         <html><body>
         <div><img alt="验证码图片"><input id="challenge" placeholder="请输入验证码" autocomplete="off"></div>
+        <div><div><img alt="Captcha image"></div><div><input id="translated" placeholder="Enter captcha" inputmode="text"></div></div>
         <div><input id="account" placeholder="账号"></div>
         <div><img alt="验证码图片"><input id="mixed" placeholder="请输入字母和数字验证码"></div>
-        <div><label for="ticket"><span>请输入4位数字验证码</span></label><input id="ticket"></div>
+        <div><label for="ticket"><span>请输入4位数字验证码</span></label><input id="ticket" inputmode="text"></div>
         <div><input id="digits" placeholder="请输入验证码" pattern="[0-9]{4}"></div>
         <div><img alt="验证码图片"><input id="pattern" placeholder="请输入验证码" pattern="[A-Z0-9]{4}"></div>
         <div><input id="password" type="password" placeholder="请输入数字验证码"></div>
@@ -109,8 +110,9 @@ struct AutomationScriptTests {
         """) as? [String: String])
         #expect(modes == [
             "challenge": url.host() == "example.invalid" ? "" : "numeric",
-            "labelFirstPress": "numeric", "reusedForAccount": "", "digits": "numeric",
-            "account": "", "mixed": "", "pattern": "", "password": "", "email": "email", "text": "text"
+            "translated": url.host() == "example.invalid" ? "text" : "numeric",
+            "labelFirstPress": "numeric", "reusedForAccount": "text", "digits": "numeric",
+            "account": "", "mixed": "", "pattern": "", "password": "", "email": "email", "text": "numeric"
         ])
     }
 
