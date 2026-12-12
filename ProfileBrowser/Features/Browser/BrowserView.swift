@@ -4,6 +4,7 @@ import WebKit
 @MainActor
 struct BrowserView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.workspaceMotion) private var motion
     private let automationSettings: GlobalScriptSettings?
     private let automationIsPaused: Bool
     private let automaticallyRefreshesBalance: Bool
@@ -89,7 +90,7 @@ struct BrowserView: View {
                 .overlay(alignment: .bottomTrailing) {
                     if browserChromePresentation == nil, !browserChromeBinding.wrappedValue {
                         Button {
-                            showsBrowserChrome = true
+                            withAnimation(motion) { showsBrowserChrome = true }
                         } label: {
                             Label("显示浏览器工具栏", systemImage: "chevron.up")
                                 .labelStyle(.iconOnly)
@@ -99,6 +100,7 @@ struct BrowserView: View {
                         .buttonStyle(.glass)
                         .buttonBorderShape(.circle)
                         .padding(AppUI.Spacing.row)
+                        .transition(.opacity)
                         .accessibilityIdentifier("browser.showToolbar")
                         .accessibilityHint("显示地址栏和浏览器控制")
                     }
@@ -107,9 +109,10 @@ struct BrowserView: View {
             if browserChromeBinding.wrappedValue {
                 BrowserBottomChrome(
                     session: session,
-                    hideChrome: { browserChromeBinding.wrappedValue = false },
+                    hideChrome: { withAnimation(motion) { browserChromeBinding.wrappedValue = false } },
                     showDiagnostics: { showsDiagnostics = true }
                 )
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .navigationTitle(session.profile.name)

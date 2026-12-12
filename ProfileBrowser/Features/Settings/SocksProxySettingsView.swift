@@ -24,42 +24,43 @@ struct SocksProxySettingsView: View {
 
     var body: some View {
         Form {
-            Section("手动清理规则") {
+            Section {
                 Toggle("清理时只保留可用代理", isOn: $draft.retainOnlyAvailable)
 
                 IntegerSettingField(title: "最多保留", text: $retainedCountText, range: 0...500, unit: "个")
-                Text("0 表示不限数量；锁定代理始终保留。")
-                    .font(.footnote)
-                    .foregroundStyle(AppUI.secondaryText)
 
                 Picker("编号顺序", selection: $draft.sortMode) {
                     ForEach(SocksProxySortMode.allCases) { mode in
                         Text(mode.title).tag(mode)
                     }
                 }
-
-                Text(draft.sortMode.explanation)
-                    .font(.footnote)
-                    .foregroundStyle(AppUI.secondaryText)
-
-                AppStatusMessage(
-                    message: "环境保存的是显示编号。切换编号顺序后，已有环境可能会指向另一条代理。",
-                    tone: .warning
-                )
+            } header: {
+                Text("手动清理规则")
+            } footer: {
+                VStack(alignment: .leading, spacing: AppUI.Spacing.related) {
+                    Text("0 表示不限数量；锁定代理始终保留。")
+                    Text(draft.sortMode.explanation)
+                    AppStatusMessage(
+                        message: "环境保存的是显示编号。切换编号顺序后，已有环境可能会指向另一条代理。",
+                        tone: .warning
+                    )
+                }
+                .foregroundStyle(AppUI.secondaryText)
             }
             .textCase(nil)
 
-            Section("测试性能") {
+            Section {
                 IntegerSettingField(title: "单个代理超时", text: $timeoutText, range: 1...60, unit: "秒")
                 IntegerSettingField(title: "最大并发数", text: $concurrentText, range: 1...32, unit: "个")
-
+            } header: {
+                Text("测试性能")
+            } footer: {
                 Text("并发数越高，批量测试完成得越快，但可能增加网络和设备负载。")
-                    .font(.footnote)
                     .foregroundStyle(AppUI.secondaryText)
             }
             .textCase(nil)
 
-            Section("测试目标") {
+            Section {
                 FormField("HTTPS 测速地址") {
                     TextField("https://www.gstatic.com/generate_204", text: $draft.targetURLString, axis: .vertical)
                         .textInputAutocapitalization(.never)
@@ -73,11 +74,11 @@ struct SocksProxySettingsView: View {
                 }
 
                 Toggle("TLS 握手测速", isOn: $draft.verifiesTLS)
-
+            } header: {
+                Text("测试目标")
+            } footer: {
                 Text(tlsDescription)
-                    .font(.footnote)
                     .foregroundStyle(AppUI.secondaryText)
-
             }
             .textCase(nil)
 
@@ -90,6 +91,7 @@ struct SocksProxySettingsView: View {
                 Text("默认值：清理时只保留可用代理、最多 30 个、按延迟排序，使用 https://example.com/ 并验证 TLS。测速不会删除记录。请从“更多”打开“预览规则清理”，确认影响后再删除。")
             }
         }
+        .workspaceListBackground()
         .navigationTitle("测速与保留规则")
         .navigationBarTitleDisplayMode(.inline)
         .editorDismissProtection(isModified: hasChanges)

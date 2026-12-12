@@ -21,9 +21,9 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 20) {
                 appIdentity
 
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: AppUI.Spacing.row) {
                     sectionHeading("外观")
-                    HStack(spacing: 10) {
+                    HStack(alignment: .top, spacing: AppUI.Spacing.row) {
                         ForEach(AppAppearanceMode.allCases) { mode in
                             SettingsAppearanceOption(mode: mode, isSelected: appearanceMode.wrappedValue == mode) {
                                 appearanceMode.wrappedValue = mode
@@ -31,17 +31,25 @@ struct SettingsView: View {
                         }
                     }
                     Toggle(isOn: $borderBeamEnabled) {
-                        Label("动态流光", systemImage: "sparkle")
-                            .font(.subheadline.weight(.medium))
+                        HStack(spacing: AppUI.Spacing.row) {
+                            Image(systemName: "sparkles")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(Color.accentColor)
+                                .frame(width: AppUI.rowIconSize, height: AppUI.rowIconSize)
+                                .workspaceIconTile(tint: .accentColor, cornerRadius: 10)
+                                .accessibilityHidden(true)
+                            Text("动态流光").font(.body.weight(.medium))
+                        }
                     }
                     .frame(minHeight: AppUI.minimumTarget)
+                    .padding(.vertical, AppUI.Spacing.tight)
                     .padding(.horizontal, AppUI.Spacing.page)
                     .workspacePanel()
                     .accessibilityHint("控制页面外框的循环光效")
                     .accessibilityIdentifier("settings.borderBeam")
                 }
 
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: AppUI.Spacing.row) {
                     sectionHeading("浏览与自动化")
                     VStack(spacing: 0) {
                         NavigationLink {
@@ -134,8 +142,8 @@ struct SettingsView: View {
                 .foregroundStyle(AppUI.secondaryText)
                 .accessibilityHidden(true)
             }
-            .padding(16)
-            .workspacePanel(cornerRadius: AppUI.overviewRadius)
+            .padding(AppUI.Spacing.page)
+            .workspaceOverview()
             .contentShape(Rectangle())
         }
         .accessibilityLabel("关于环境浏览器，版本 \(identity.version)")
@@ -165,13 +173,14 @@ struct SettingsView: View {
 }
 
 private struct SettingsAppearanceOption: View {
+    @Environment(\.workspaceMotion) private var motion
     let mode: AppAppearanceMode
     let isSelected: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
+            VStack(spacing: AppUI.Spacing.related) {
                 ZStack {
                     SettingsAppearancePreview(dark: mode == .dark)
                     if mode == .system {
@@ -186,15 +195,24 @@ private struct SettingsAppearanceOption: View {
                     }
                 }
                 .frame(height: 68)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(.rect(cornerRadius: 12))
                 .overlay {
                     RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(isSelected ? Color.accentColor : Color(.separator).opacity(0.35), lineWidth: isSelected ? 2 : 0.5)
+                        .strokeBorder(isSelected ? Color.accentColor : Color(.separator), lineWidth: isSelected ? 2 : 0.5)
+                        .animation(motion, value: isSelected)
                 }
 
-                HStack(spacing: 5) {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(isSelected ? Color.accentColor : Color(.tertiaryLabel))
+                HStack(spacing: AppUI.Spacing.tight) {
+                    Image(systemName: "circle")
+                        .foregroundStyle(AppUI.secondaryText)
+                        .overlay {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(Color.accentColor)
+                                .opacity(isSelected ? 1 : 0)
+                                .scaleEffect(isSelected ? 1 : 0.75)
+                        }
+                        .animation(motion, value: isSelected)
+                        .accessibilityHidden(true)
                     Text(mode.title)
                         .foregroundStyle(isSelected ? Color.accentColor : .primary)
                 }
@@ -210,41 +228,40 @@ private struct SettingsAppearanceOption: View {
     }
 }
 
-/// A small, fixed-color browser preview so each choice shows its actual theme.
+/// Keep the same layout on both sides of the system appearance preview.
 private struct SettingsAppearancePreview: View {
     let dark: Bool
 
-    private var surface: Color { Color(white: dark ? 0.19 : 1) }
-    private var ink: Color { Color(white: dark ? 0.58 : 0.70) }
-
     var body: some View {
-        VStack(spacing: 7) {
-            HStack(spacing: 3) {
-                Circle().fill(Color.blue).frame(width: 4, height: 4)
-                Capsule().fill(ink).frame(width: 23, height: 3)
-                Spacer()
-                Capsule().fill(ink.opacity(0.5)).frame(width: 10, height: 3)
-            }
+        VStack(spacing: 6) {
             HStack(spacing: 5) {
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.blue.opacity(dark ? 0.5 : 0.18))
-                    .frame(width: 16, height: 16)
-                VStack(alignment: .leading, spacing: 4) {
-                    Capsule().fill(ink).frame(width: 28, height: 3)
-                    Capsule().fill(ink.opacity(0.4)).frame(width: 19, height: 3)
+                RoundedRectangle(cornerRadius: 4).fill(Color.accentColor.gradient)
+                RoundedRectangle(cornerRadius: 4).fill(Color.accentColor.opacity(0.17))
+            }
+            .frame(height: 11)
+            VStack(spacing: 5) {
+                ForEach(0..<2) { index in
+                    HStack(spacing: 5) {
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(Color.accentColor.opacity(0.24))
+                            .frame(width: 10, height: 10)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Capsule().fill(.primary.opacity(0.5)).frame(width: index == 0 ? 28 : 19, height: 3)
+                            Capsule().fill(.secondary.opacity(0.4)).frame(width: 14, height: 2)
+                        }
+                        Spacer(minLength: 0)
+                        Capsule().fill(.secondary.opacity(0.5)).frame(width: 6, height: 3)
+                    }
                 }
-                Spacer(minLength: 0)
             }
-            .padding(6)
-            .background(surface, in: RoundedRectangle(cornerRadius: 6))
-            HStack(spacing: 4) {
-                Capsule().fill(Color.blue.opacity(0.7)).frame(width: 15, height: 3)
-                Capsule().fill(ink.opacity(0.4)).frame(height: 3)
-            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 5)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 6))
         }
-        .padding(10)
+        .padding(.horizontal, AppUI.Spacing.related)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(white: dark ? 0.09 : 0.95))
+        .background { WorkspaceBackdrop() }
+        .environment(\.colorScheme, dark ? .dark : .light)
         .accessibilityHidden(true)
     }
 }
@@ -271,6 +288,7 @@ private struct AboutSettingsView: View {
                 }
             }
         }
+        .workspaceListBackground()
         .navigationTitle("关于")
         .navigationBarTitleDisplayMode(.inline)
     }

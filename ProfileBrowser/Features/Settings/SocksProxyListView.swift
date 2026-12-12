@@ -3,6 +3,8 @@ import SwiftUI
 @MainActor
 struct SocksProxyListView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.workspaceMotion) private var motion
+    @Namespace private var filterSelection
 
     @State private var editorMode: SocksProxyEditorMode?
     @State private var showsImport = false
@@ -47,6 +49,8 @@ struct SocksProxyListView: View {
                                 Spacer(minLength: 8)
                                 Text("\(completedCount) / \(totalCount)")
                                     .monospacedDigit()
+                                    .contentTransition(.numericText())
+                                    .animation(motion, value: completedCount)
                                     .foregroundStyle(AppUI.secondaryText)
                             }
                             ProgressView(value: Double(completedCount), total: Double(max(1, totalCount)))
@@ -99,8 +103,7 @@ struct SocksProxyListView: View {
         }
         .listStyle(.plain)
         .listSectionSpacing(0)
-        .scrollContentBackground(.hidden)
-        .background { WorkspaceBackdrop() }
+        .workspaceListBackground()
         .scrollDismissesKeyboard(.interactively)
         .environment(\.defaultMinListRowHeight, 44)
         .accessibilityIdentifier("proxy.list")
@@ -224,29 +227,37 @@ struct SocksProxyListView: View {
     }
 
     private func proxySummary(availableCount: Int, visibleCount: Int) -> some View {
-        VStack(alignment: .leading, spacing: AppUI.Spacing.related) {
-            HStack(spacing: AppUI.Spacing.row) {
-                Text(searchText.isEmpty
-                     ? "\(model.socksProxies.count) 条代理 · \(availableCount) 条可用"
-                     : "匹配 \(visibleCount) / \(model.socksProxies.count) 条")
-                    .font(.subheadline.weight(.medium))
-                    .monospacedDigit()
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Button {
-                    showsRules = true
-                } label: {
-                    Label("测速规则", systemImage: "slider.horizontal.3")
-                        .font(.subheadline.weight(.medium))
-                        .frame(minWidth: AppUI.minimumTarget, minHeight: AppUI.minimumTarget)
-                        .contentShape(Rectangle())
+        let summary = WorkspaceSummary(symbol: "network", total: model.socksProxies.count, unit: "条代理",
+                                       detail: searchText.isEmpty ? availableCount : visibleCount,
+                                       detailUnit: searchText.isEmpty ? "条可用" : "条匹配")
+        let rules = Button {
+            showsRules = true
+        } label: {
+            Label("测速规则", systemImage: "slider.horizontal.3")
+                .font(.subheadline.weight(.medium))
+                .frame(minWidth: AppUI.minimumTarget, minHeight: AppUI.minimumTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Color.accentColor)
+        .accessibilityLabel("测速规则")
+        .accessibilityHint("查看或修改测速方式和结果保留规则")
+        .accessibilityIdentifier("proxy.rules")
+
+        return VStack(alignment: .leading, spacing: AppUI.Spacing.related) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) {
+                    summary.fixedSize()
+                    Spacer(minLength: AppUI.Spacing.related)
+                    rules.labelStyle(.titleAndIcon).fixedSize()
                 }
-                .buttonStyle(.plain)
-                .layoutPriority(1)
-                .foregroundStyle(Color.accentColor)
-                .accessibilityHint("查看或修改测速方式和结果保留规则")
-                .accessibilityIdentifier("proxy.rules")
+                HStack(spacing: 0) {
+                    summary
+                    Spacer(minLength: AppUI.Spacing.related)
+                    rules.labelStyle(.iconOnly).fixedSize()
+                }
             }
+            .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 8) {
                 Button {
@@ -269,7 +280,7 @@ struct SocksProxyListView: View {
             }
         }
         .padding(AppUI.Spacing.page)
-        .workspacePanel(cornerRadius: AppUI.overviewRadius, flowingBorder: isValidating)
+        .workspaceOverview()
     }
 
     private func proxyFilters(counts: [SocksProxyStatus: Int]) -> some View {
@@ -283,18 +294,27 @@ struct SocksProxyListView: View {
                     VStack(spacing: 2) {
                         Text(count, format: .number)
                             .font(.headline.monospacedDigit())
-                        HStack(spacing: AppUI.Spacing.tight) {
-                            if isSelected {
-                                Image(systemName: "checkmark")
-                                    .accessibilityHidden(true)
-                            }
-                            Text(filter.title)
-                        }
-                        .font(.caption.weight(isSelected ? .semibold : .regular))
+                        Text(filter.title)
+                            .font(.caption.weight(.medium))
                     }
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .foregroundStyle(isSelected ? Color.accentColor : AppUI.secondaryText)
-                    .background(isSelected ? Color.accentColor.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .background {
+                        if isSelected {
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(AppUI.actionGradient.opacity(0.15))
+                                .matchedGeometryEffect(id: "selection", in: filterSelection)
+                        }
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        if isSelected {
+                            Image(systemName: "checkmark")
+                                .font(.caption2.bold())
+                                .foregroundStyle(Color.accentColor)
+                                .padding(6)
+                                .accessibilityHidden(true)
+                        }
+                    }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(WorkspaceRowButtonStyle())
@@ -304,6 +324,7 @@ struct SocksProxyListView: View {
                 .accessibilityIdentifier("proxy.filter." + filter.rawValue)
             }
         }
+        .animation(motion, value: statusFilter)
         .padding(4)
         .workspacePanel()
         .disabled(isValidating)
@@ -449,7 +470,7 @@ struct SocksProxyListView: View {
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Color.indigo)
                         .frame(width: AppUI.rowIconSize, height: AppUI.rowIconSize)
-                        .background(Color.indigo.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                        .workspaceIconTile(tint: .indigo)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("预设链接")
@@ -628,8 +649,8 @@ private struct SocksProxyRow: View {
                     .foregroundStyle(Color.accentColor)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
-                    .frame(width: 36, height: 36)
-                    .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                    .frame(width: AppUI.rowIconSize, height: AppUI.rowIconSize)
+                    .workspaceIconTile(tint: .accentColor)
 
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 8) {
@@ -814,6 +835,7 @@ private struct SocksProxyBatchDeleteView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .workspaceListBackground()
             .navigationTitle("批量删除")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1002,6 +1024,7 @@ private struct SocksProxyPresetListView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .workspaceListBackground()
             .navigationTitle("预设链接")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

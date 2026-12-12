@@ -106,6 +106,7 @@ struct ProfileGroupEditorView: View {
                     Text("也可以直接输入任意 Emoji。")
                 }
             }
+            .workspaceListBackground()
             .navigationTitle("编辑分组")
             .navigationBarTitleDisplayMode(.inline)
             .editorDismissProtection(isModified: hasChanges)

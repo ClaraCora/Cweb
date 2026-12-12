@@ -61,6 +61,7 @@ struct SocksProxyExportView: View {
                     Text(includeCredentials ? "导出为 TXT，每行一个含账号密码的 SOCKS 链接，请妥善保存。" : "导出为 TXT，每行一个不含账号密码的 SOCKS 链接。")
                 }
             }
+            .workspaceListBackground()
             .readableListMargins()
             .environment(\.editMode, .constant(.active))
             .onChange(of: rankings.map(\.id)) { _, ids in selectedIDs.formIntersection(Set(ids)) }

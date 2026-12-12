@@ -5,6 +5,7 @@ struct ProfileListView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.workspaceMotion) private var motion
 
     let groupID: UUID
     let onDeleteGroup: ((UUID) -> Void)?
@@ -45,8 +46,7 @@ struct ProfileListView: View {
 
     private var navigationContent: some View {
         content
-            .scrollContentBackground(.hidden)
-            .background { WorkspaceBackdrop() }
+            .workspaceListBackground()
             .navigationTitle(currentGroup?.name ?? "分组")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "搜索环境名称、主页或代理")
@@ -242,6 +242,7 @@ struct ProfileListView: View {
             }
         }
         .padding(.horizontal, AppUI.Spacing.row)
+        .padding(.vertical, AppUI.Spacing.tight)
         .frame(maxWidth: AppUI.readableWidth - 2 * AppUI.workspaceInset)
         .beamPanel(cornerRadius: 14, active: isTaskRunning && !showsGroupCheckIn)
         .frame(maxWidth: .infinity)
@@ -286,14 +287,19 @@ struct ProfileListView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("\(taskPage)，第 \(checkInController.queue.index + 1) 个，共 \(checkInController.queue.profileIDs.count) 个，\(status.title)")
         } else {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(model.pendingGroupRun?.groupID == groupID ? "恢复上次任务" : "分组签到")
-                    .font(.subheadline.weight(.medium))
-                Text("\(groupProfiles.count) 个环境 · 按序执行")
-                    .font(.caption)
-                    .foregroundStyle(AppUI.secondaryText)
+            let balanceOnly = taskMode == .balanceOnly
+            HStack(spacing: AppUI.Spacing.related) {
+                GroupTaskIcon(symbol: balanceOnly ? "arrow.triangle.2.circlepath" : "calendar", tint: .accentColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.pendingGroupRun?.groupID == groupID ? "恢复上次任务" : "分组签到")
+                        .font(.subheadline.weight(.semibold))
+                    Text(balanceOnly ? "按序更新余额" : "按序执行，跳过已签到")
+                        .font(.caption)
+                        .foregroundStyle(AppUI.secondaryText)
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .accessibilityElement(children: .combine)
             .accessibilityHint(taskMode == .balanceOnly ? "继续按序更新本组余额" : "今天已完成签到的环境会自动跳过")
         }
     }
@@ -418,8 +424,8 @@ struct ProfileListView: View {
 
     private func profileCount(_ count: Int) -> some View {
         Text(todayFilter == 0 ? "\(count) 个环境" : "\(todayFilter == 1 ? "待签到" : todayFilter == 2 ? "已完成" : "需处理") · \(count) 个环境")
-            .font(.footnote)
-            .foregroundStyle(AppUI.secondaryText)
+            .font(.subheadline.weight(.semibold).monospacedDigit())
+            .foregroundStyle(.primary)
     }
 
     private func proxyTestButton(hasProxy: Bool) -> some View {
@@ -432,6 +438,8 @@ struct ProfileListView: View {
                         ProgressView().controlSize(.small)
                         Text("测速 \(proxyTestCompleted)/\(proxyTestTotal)")
                             .monospacedDigit()
+                            .contentTransition(.numericText())
+                            .animation(motion, value: proxyTestCompleted)
                     }
                 } else {
                     Label("批量测速", systemImage: "bolt.horizontal")
@@ -694,15 +702,12 @@ private struct ProfileRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: AppUI.Spacing.row) {
             if !dynamicTypeSize.isAccessibilitySize {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(profile.color.color.opacity(0.16))
-                    Image(systemName: "person.crop.square.fill")
-                        .foregroundStyle(profile.color.color)
-                        .font(.title3)
-                }
-                .frame(width: AppUI.rowIconSize, height: AppUI.rowIconSize)
-                .accessibilityHidden(true)
+                Image(systemName: "person.crop.square.fill")
+                    .foregroundStyle(profile.color.color)
+                    .font(.title3)
+                    .frame(width: AppUI.rowIconSize, height: AppUI.rowIconSize)
+                    .workspaceIconTile(tint: profile.color.color)
+                    .accessibilityHidden(true)
             }
 
             VStack(alignment: .leading, spacing: AppUI.Spacing.tight) {
@@ -773,8 +778,11 @@ private struct ProfileRow: View {
         // Use Text so automatic Label styles cannot hide the milliseconds.
         // Reserve the result's full width; only the environment name truncates.
         Text(proxyLatency.title)
-            .font(.caption.monospacedDigit())
+            .font(.caption.weight(.medium).monospacedDigit())
             .foregroundStyle(proxyLatency.foregroundColor)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(proxyLatency.foregroundColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 6))
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .layoutPriority(1)
@@ -833,7 +841,7 @@ private enum ProfileProxyLatency {
         case .missing, .unavailable:
             AppUI.danger
         case .direct, .untested, .testing(.none):
-            .secondary
+            AppUI.secondaryText
         }
     }
 }

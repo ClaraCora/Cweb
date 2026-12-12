@@ -43,6 +43,7 @@ struct ProfileGroupOrderView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .workspaceListBackground()
             .navigationTitle("分组排序")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

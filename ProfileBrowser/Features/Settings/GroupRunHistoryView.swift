@@ -39,6 +39,7 @@ struct GroupRunHistoryView: View {
                 }
             }
         }
+        .workspaceListBackground()
         .overlay {
             if model.groupRunHistory.isEmpty && model.pendingGroupRun == nil {
                 ContentUnavailableView("暂无任务记录", systemImage: "clock", description: Text("分组签到或批量更新余额后，即可在这里查看结果。"))

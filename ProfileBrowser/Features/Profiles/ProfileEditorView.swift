@@ -59,6 +59,7 @@ struct ProfileEditorView: View {
                 userAgentSection
                 colorSection
             }
+            .workspaceListBackground()
             .task {
                 guard !loadedProxy else { return }
                 loadedProxy = true

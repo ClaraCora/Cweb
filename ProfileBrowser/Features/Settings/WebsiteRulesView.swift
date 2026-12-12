@@ -50,6 +50,7 @@ struct WebsiteRulesView: View {
             if rules == (model.globalScriptSettings.siteRules ?? []), let status { Text(status).font(.footnote).foregroundStyle(AppUI.secondaryText) }
             if session == nil { Text("可在浏览器的“更多 → 网站识别规则”中测试当前页面的匹配数量和金额。").font(.footnote).foregroundStyle(AppUI.secondaryText) }
         }
+        .workspaceListBackground()
         .disabled(isSaving)
         .navigationTitle("网站识别规则")
         .navigationBarTitleDisplayMode(.inline)

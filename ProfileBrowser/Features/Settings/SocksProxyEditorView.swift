@@ -110,6 +110,7 @@ struct SocksProxyEditorView: View {
                     }
                 }
             }
+            .workspaceListBackground()
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .editorDismissProtection(isModified: hasChanges)

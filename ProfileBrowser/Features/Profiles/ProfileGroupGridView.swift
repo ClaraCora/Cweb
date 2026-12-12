@@ -187,9 +187,8 @@ struct ProfileGroupGridView: View {
 
     private var groupOverview: some View {
         VStack(alignment: .leading, spacing: AppUI.Spacing.row) {
-            Text("\(model.profileGroups.count) 个分组 · \(model.profiles.count) 个环境")
-                .font(.subheadline.weight(.medium))
-                .monospacedDigit()
+            WorkspaceSummary(symbol: "square.stack.3d.up.fill", total: model.profileGroups.count,
+                             unit: "个分组", detail: model.profiles.count, detailUnit: "个环境")
                 .accessibilityIdentifier("groups.summary")
 
             HStack(spacing: 8) {
@@ -213,7 +212,7 @@ struct ProfileGroupGridView: View {
             }
         }
         .padding(AppUI.Spacing.page)
-        .workspacePanel(cornerRadius: AppUI.overviewRadius)
+        .workspaceOverview()
     }
 
     private var groupDeletionAlertBinding: Binding<Bool> {
@@ -286,7 +285,7 @@ private struct ProfileGroupRow: View {
         }
         .padding(.horizontal, AppUI.Spacing.page)
         .padding(.vertical, AppUI.Spacing.row)
-        .frame(minHeight: 64)
+        .frame(minHeight: 76)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(group.name)\(group.displayCode.map { "，代号 \($0)" } ?? "")，\(group.profiles.count) 个环境\(isBusy ? "，正在删除分组" : "")")

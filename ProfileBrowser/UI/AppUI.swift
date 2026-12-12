@@ -19,12 +19,24 @@ enum AppUI {
     static let warning = Color("ProxyLatencyModerate")
     static let danger = Color("ProxyLatencySlow")
 
+    static let actionGradient = LinearGradient(
+        colors: [Color.accentColor.mix(with: .cyan, by: 0.12), .accentColor,
+                 Color.accentColor.mix(with: .indigo, by: 0.48)],
+        startPoint: .topLeading, endPoint: .bottomTrailing
+    )
+
     static func latencyColor(_ milliseconds: Int) -> Color {
         switch milliseconds {
         case ...500: success
         case ...2_000: warning
         default: danger
         }
+    }
+}
+
+extension EnvironmentValues {
+    var workspaceMotion: Animation? {
+        accessibilityReduceMotion || cwebLowPowerMode ? nil : .smooth(duration: 0.22)
     }
 }
 
@@ -49,10 +61,43 @@ extension View {
     }
 }
 
+/// The numbers stay inline with their units and read as one sentence in VoiceOver.
+struct WorkspaceSummary: View {
+    let symbol: String
+    let total: Int
+    let unit: String
+    let detail: Int
+    let detailUnit: String
+
+    var body: some View {
+        HStack(spacing: AppUI.Spacing.row) {
+            Image(systemName: symbol)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(AppUI.actionGradient)
+                .frame(width: AppUI.minimumTarget, height: AppUI.minimumTarget)
+                .workspaceIconTile(tint: .accentColor, cornerRadius: 13)
+                .accessibilityHidden(true)
+            Text("\(number(total)) \(unit)  ·  \(number(detail)) \(detailUnit)")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(AppUI.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel("\(total) \(unit) · \(detail) \(detailUnit)")
+        }
+    }
+
+    private func number(_ value: Int) -> Text {
+        Text(value, format: .number)
+            .font(.title2.weight(.bold).monospacedDigit())
+            .foregroundStyle(Color.primary)
+    }
+}
+
 /// A shared visual hierarchy and press state for the two workspace actions.
 struct WorkspaceActionStyle: ButtonStyle {
     var prominent = false
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.workspaceMotion) private var motion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -60,19 +105,28 @@ struct WorkspaceActionStyle: ButtonStyle {
             .foregroundStyle(prominent ? Color(.systemBackground) : Color.accentColor)
             .frame(maxWidth: .infinity, minHeight: AppUI.minimumTarget)
             .background {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(prominent ? Color.accentColor : Color(.quaternarySystemFill))
+                let shape = RoundedRectangle(cornerRadius: 12)
+                if prominent && contrast != .increased {
+                    shape.fill(AppUI.actionGradient)
+                } else {
+                    shape.fill(prominent ? Color.accentColor : Color(.quaternarySystemFill))
+                }
             }
             .contentShape(RoundedRectangle(cornerRadius: 12))
-            .opacity(isEnabled ? (configuration.isPressed ? 0.72 : 1) : 0.45)
+            .scaleEffect(configuration.isPressed && motion != nil ? 0.97 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
+            .animation(motion?.speed(1.5), value: configuration.isPressed)
     }
 }
 
 /// Keep custom row content responsive to touch without replacing native gestures.
 struct WorkspaceRowButtonStyle: ButtonStyle {
+    @Environment(\.workspaceMotion) private var motion
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .opacity(configuration.isPressed ? 0.72 : 1)
+            .animation(motion?.speed(1.6), value: configuration.isPressed)
     }
 }
 
@@ -97,7 +151,7 @@ struct AppSettingsRow: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(tint)
                 .frame(width: AppUI.rowIconSize, height: AppUI.rowIconSize)
-                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                .workspaceIconTile(tint: tint)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: AppUI.Spacing.tight) {
                 Text(title)

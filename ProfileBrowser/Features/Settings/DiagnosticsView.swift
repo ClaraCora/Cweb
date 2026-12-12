@@ -59,6 +59,7 @@ struct DiagnosticsView: View {
                     }
                 }
             }
+            .workspaceListBackground()
             .navigationTitle("诊断")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -14,11 +14,11 @@ struct ProfileGroupIcon: View {
             } else {
                 Image(systemName: "folder.fill")
                     .font(.title3.weight(.medium))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(AppUI.actionGradient)
             }
         }
         .frame(width: size, height: size)
-        .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+        .workspaceIconTile(tint: .accentColor, cornerRadius: 12)
         .accessibilityHidden(true)
     }
 }

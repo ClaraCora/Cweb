@@ -58,6 +58,7 @@ struct SocksProxyImportView: View {
                     Section { AppStatusMessage(message: errorMessage, tone: .error) }
                 }
             }
+            .workspaceListBackground()
             .scrollDismissesKeyboard(.interactively)
             .readableListMargins()
             .navigationTitle("导入代理").navigationBarTitleDisplayMode(.inline)

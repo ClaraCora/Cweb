@@ -40,6 +40,8 @@ struct CredentialListView: View {
                     credentialContent
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .workspaceListBackground()
             .navigationTitle(origin.host)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

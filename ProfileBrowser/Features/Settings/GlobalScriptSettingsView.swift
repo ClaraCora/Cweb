@@ -64,6 +64,7 @@ struct GlobalScriptSettingsView: View {
             }
             .textCase(nil)
         }
+        .workspaceListBackground()
         .navigationTitle("签到脚本")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()

@@ -13,6 +13,7 @@ struct ProxyImportReportView: View {
                     }
                 }
             }
+            .workspaceListBackground()
             .navigationTitle("导入明细").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
         }

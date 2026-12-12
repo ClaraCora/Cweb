@@ -5,6 +5,7 @@ struct GroupCheckInView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.workspaceMotion) private var motion
     @Environment(AppModel.self) private var model
     @State private var retryController: GroupCheckInController?
     let controller: GroupCheckInController
@@ -111,6 +112,7 @@ struct GroupCheckInView: View {
                 }
             }
         }
+        .workspaceListBackground()
     }
 
     private var taskBar: some View {
@@ -132,9 +134,11 @@ struct GroupCheckInView: View {
                 captchaPrompt(for: session)
             }
             if showsTaskDetails {
-                Divider()
-                taskDetails
-                    .padding(.bottom, 4)
+                VStack(spacing: 0) {
+                    Divider()
+                    taskDetails.padding(.bottom, AppUI.Spacing.tight)
+                }
+                .transition(.opacity)
             }
         }
         .padding(.horizontal, AppUI.Spacing.row)
@@ -156,7 +160,7 @@ struct GroupCheckInView: View {
 
     private func captchaPrompt(for session: BrowserSession) -> some View {
         HStack(spacing: AppUI.Spacing.related) {
-            Text(controller.isPaused ? "点击“开始”恢复任务" : "请先在网页中完成验证")
+            Text(controller.isPaused ? "点击“继续”恢复任务" : "请先在网页中完成验证")
                 .font(.footnote)
                 .foregroundStyle(AppUI.secondaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -183,7 +187,7 @@ struct GroupCheckInView: View {
 
     private func taskSummary(_ status: GroupTaskStatus) -> some View {
         Button {
-            showsTaskDetails.toggle()
+            withAnimation(motion) { showsTaskDetails.toggle() }
         } label: {
             HStack(spacing: 6) {
                 status.icon
@@ -197,9 +201,10 @@ struct GroupCheckInView: View {
                         .foregroundStyle(status.tint)
                 }
                 .lineLimit(1)
-                Image(systemName: showsTaskDetails ? "chevron.up" : "chevron.down")
+                Image(systemName: "chevron.down")
                     .font(.caption)
                     .foregroundStyle(AppUI.secondaryText)
+                    .rotationEffect(.degrees(showsTaskDetails ? 180 : 0))
                     .accessibilityHidden(true)
                 Spacer(minLength: 0)
             }
@@ -229,7 +234,7 @@ struct GroupCheckInView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if controller.isPaused && controller.session?.automationState != .captcha {
-                Text("点击“开始”继续当前任务。")
+                Text("点击“继续”恢复当前任务。")
                     .font(.caption)
                     .foregroundStyle(AppUI.secondaryText)
             }
@@ -259,8 +264,10 @@ struct GroupCheckInView: View {
         }
         .disabled(!controller.canSkip)
         Button {
-            showsBrowserChrome.toggle()
-            showsTaskDetails = false
+            withAnimation(motion) {
+                showsBrowserChrome.toggle()
+                showsTaskDetails = false
+            }
         } label: {
             detailActionLabel(showsBrowserChrome ? "收起浏览器工具" : "浏览器工具", symbol: "safari")
         }
@@ -299,6 +306,7 @@ struct GroupCheckInView: View {
                 }
             }
         }
+        .workspaceListBackground()
     }
 
     private func retry(balanceOnly: Bool) {

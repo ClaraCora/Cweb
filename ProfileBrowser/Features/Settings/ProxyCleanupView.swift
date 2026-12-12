@@ -32,6 +32,7 @@ struct ProxyCleanupView: View {
                     }
                 }
             }
+            .workspaceListBackground()
             .onAppear { ids = model.proxyCleanupIDs }
             .navigationTitle("清理预览").navigationBarTitleDisplayMode(.inline)
             .toolbar {

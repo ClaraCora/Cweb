@@ -32,6 +32,7 @@ struct ProfileGroupSelectionView: View {
                     .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
+            .workspaceListBackground()
             .searchable(text: $searchText, prompt: "查找分组")
             .navigationTitle("选择分组")
             .navigationBarTitleDisplayMode(.inline)
@@ -137,6 +138,7 @@ struct ProfileProxySelectionView: View {
                     Text("同一分组内每个编号只能使用一次；编号内容随代理重新排序而变化。")
                 }
             }
+            .workspaceListBackground()
             .searchable(text: $searchText, prompt: "编号、代号或地址")
             .navigationTitle("选择代理")
             .navigationBarTitleDisplayMode(.inline)

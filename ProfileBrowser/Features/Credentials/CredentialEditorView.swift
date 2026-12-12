@@ -51,6 +51,7 @@ struct CredentialEditorView: View {
                     }
                 }
             }
+            .workspaceListBackground()
             .navigationTitle(originalCredential == nil ? "添加凭据" : "编辑凭据")
             .navigationBarTitleDisplayMode(.inline)
             .editorDismissProtection(isModified: hasChanges)

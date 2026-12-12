@@ -38,7 +38,7 @@ struct BackupView: View {
                         Button("取消操作", role: .cancel) { operation?.cancel() }
                     }
                 }
-                Section("导出") {
+                Section {
                     FormField("备份密码") {
                         SecureField("至少 8 个字符", text: $exportPassword)
                             .textInputAutocapitalization(.never)
@@ -59,12 +59,15 @@ struct BackupView: View {
                     }
                     Button("导出完整加密备份", systemImage: "lock.doc") { exportBackup() }
                         .disabled(exportPassword.count < 8 || exportPassword != confirmPassword)
+                } header: {
+                    Text("导出")
+                } footer: {
                     Text("包含环境、网站凭据、代理及其密码、预设链接、设置和脚本。不包含 Cookie 与缓存。")
-                        .font(.footnote).foregroundStyle(AppUI.secondaryText)
+                        .foregroundStyle(AppUI.secondaryText)
                 }
                 .disabled(isBusy || !model.isBackupStoreAvailable)
 
-                Section("导入") {
+                Section {
                     Button(pendingImport == nil ? "选择备份文件" : "重新选择备份文件", systemImage: "doc.badge.arrow.up") {
                         clearImport()
                         showsImporter = true
@@ -82,8 +85,11 @@ struct BackupView: View {
                         }
                         Button("取消导入", role: .cancel) { clearImport() }
                     }
+                } header: {
+                    Text("导入")
+                } footer: {
                     Text("支持旧版无扩展名备份，文件最大 32 MB。恢复会新增环境；同名分组会合并。")
-                        .font(.footnote).foregroundStyle(AppUI.secondaryText)
+                        .foregroundStyle(AppUI.secondaryText)
                 }
                 .disabled(isBusy || !model.isBackupStoreAvailable)
 
@@ -105,6 +111,7 @@ struct BackupView: View {
                     Section { AppStatusMessage(message: errorMessage, tone: .error) }
                 }
             }
+            .workspaceListBackground()
             .scrollDismissesKeyboard(.interactively)
             .readableListMargins()
             .navigationTitle("加密备份")

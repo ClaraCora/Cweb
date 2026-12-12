@@ -62,6 +62,7 @@ struct IPDetectionView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .workspaceListBackground()
             .navigationTitle("IP 检测")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

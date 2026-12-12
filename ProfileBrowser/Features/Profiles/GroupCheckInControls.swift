@@ -23,12 +23,24 @@ struct GroupTaskStatus {
         }
     }
 
-    var icon: some View {
+    @MainActor var icon: some View {
+        GroupTaskIcon(symbol: symbol, tint: tint)
+    }
+}
+
+struct GroupTaskIcon: View {
+    @Environment(\.workspaceMotion) private var motion
+    let symbol: String
+    let tint: Color
+
+    var body: some View {
         Image(systemName: symbol)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(tint)
+            .contentTransition(motion == nil ? .identity : .symbolEffect(.replace))
             .frame(width: 28, height: 28)
-            .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .workspaceIconTile(tint: tint, cornerRadius: 8)
+            .animation(motion, value: symbol)
             .accessibilityHidden(true)
     }
 }
@@ -40,6 +52,9 @@ struct GroupCheckInControls: View {
     let start: () -> Void
     let pause: () -> Void
     let stop: () -> Void
+
+    private var isPaused: Bool { canStop && !canPause }
+
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: AppUI.Spacing.related) { buttons }
@@ -53,18 +68,20 @@ struct GroupCheckInControls: View {
     @ViewBuilder
     private var buttons: some View {
         Button(action: start) {
-            controlLabel("开始")
+            controlLabel(isPaused ? "继续" : "开始")
                 .foregroundStyle(canStart ? Color(uiColor: .systemBackground) : AppUI.secondaryText)
                 .background {
-                    Capsule()
-                        .fill(canStart ? Color.accentColor : Color(uiColor: .quaternarySystemFill))
-                        .padding(.vertical, 6)
+                    if canStart {
+                        Capsule().fill(AppUI.actionGradient).padding(.vertical, 6)
+                    } else {
+                        Capsule().fill(Color(uiColor: .quaternarySystemFill)).padding(.vertical, 6)
+                    }
                 }
         }
-            .buttonStyle(WorkspaceRowButtonStyle())
-            .disabled(!canStart)
-            .accessibilityHint("开始或继续本组任务")
-            .accessibilityIdentifier("groupCheckIn.start")
+        .buttonStyle(WorkspaceRowButtonStyle())
+        .disabled(!canStart)
+        .accessibilityHint(isPaused ? "恢复当前环境的任务" : "开始本组任务")
+        .accessibilityIdentifier("groupCheckIn.start")
         Button(action: pause) { controlLabel("暂停") }
             .disabled(!canPause)
             .accessibilityIdentifier("groupCheckIn.pause")

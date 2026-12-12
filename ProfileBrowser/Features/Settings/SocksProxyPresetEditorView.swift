@@ -45,6 +45,7 @@ struct SocksProxyPresetEditorView: View {
                     Toggle("启用此链接", isOn: $isEnabled)
                 }
             }
+            .workspaceListBackground()
             .navigationTitle(originalPreset == nil ? "添加预设链接" : "编辑预设链接")
             .navigationBarTitleDisplayMode(.inline)
             .editorDismissProtection(isModified: hasChanges)
